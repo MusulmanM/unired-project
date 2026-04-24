@@ -1,0 +1,9 @@
+CARD_STATUS_ACTIVE = "active"
+CARD_STATUS_INACTIVE = "inactive"
+CARD_STATUS_EXPIRED = "expired"
+
+CARD_STATUS_CHOICES = [
+    (CARD_STATUS_ACTIVE, "Active"),
+    (CARD_STATUS_INACTIVE, "Inactive"),
+    (CARD_STATUS_EXPIRED, "Expired"),
+]

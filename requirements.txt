@@ -1,0 +1,9 @@
+Django==6.0.4
+djangorestframework==3.17.1
+django-cors-headers==4.9.0
+django-ratelimit==4.1.0
+jsonrpcserver==5.0.9
+openpyxl==3.1.5
+cryptography==46.0.7
+celery==5.6.3
+python-dotenv==1.2.2
