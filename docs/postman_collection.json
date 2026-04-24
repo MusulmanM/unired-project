@@ -1,0 +1,272 @@
+{
+  "info": {
+    "_postman_id": "7d2e9b9e-cddf-4b0b-9601-2959fcb32172",
+    "name": "Unired RPC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Postman collection for the internship JSON-RPC backend."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const body = pm.request.body && pm.request.body.raw ? pm.request.body.raw : '{}';",
+          "const secret = pm.environment.get('clientSecret');",
+          "const username = pm.environment.get('clientUsername');",
+          "if (secret && username) {",
+          "  const signature = CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex);",
+          "  pm.request.headers.upsert({ key: 'X-Client-Username', value: username });",
+          "  pm.request.headers.upsert({ key: 'request-sign', value: signature });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "otp",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Card Info",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('card.info returns 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('card.info returns result', function () {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.result).to.be.an('object');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"card.info\",\n  \"params\": {\n    \"card_number\": \"{{senderCard}}\",\n    \"expiry\": \"{{senderExpiry}}\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}",
+          "host": [
+            "{{baseUrl}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Transfer Create",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('extId', 'tr-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('transfer.create returns 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('transfer.create returns created state', function () {",
+              "  pm.expect(data.result.state).to.eql('created');",
+              "});",
+              "if (data.result && data.result.ext_id) {",
+              "  pm.environment.set('extId', data.result.ext_id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"transfer.create\",\n  \"params\": {\n    \"ext_id\": \"{{extId}}\",\n    \"sender_card_number\": \"{{senderCard}}\",\n    \"sender_card_expiry\": \"{{senderExpiry}}\",\n    \"receiver_card_number\": \"{{receiverCard}}\",\n    \"sending_amount\": \"{{sendingAmount}}\",\n    \"currency\": \"{{currency}}\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}",
+          "host": [
+            "{{baseUrl}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Transfer Confirm",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('transfer.confirm returns 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"transfer.confirm\",\n  \"params\": {\n    \"ext_id\": \"{{extId}}\",\n    \"otp\": \"{{otp}}\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}",
+          "host": [
+            "{{baseUrl}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Transfer State",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('transfer.state returns 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('transfer.state returns ext_id', function () {",
+              "  pm.expect(data.result.ext_id).to.eql(pm.environment.get('extId'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 4,\n  \"method\": \"transfer.state\",\n  \"params\": {\n    \"ext_id\": \"{{extId}}\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}",
+          "host": [
+            "{{baseUrl}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Transfer History",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('transfer.history returns 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('transfer.history returns result array', function () {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.result).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 5,\n  \"method\": \"transfer.history\",\n  \"params\": {\n    \"card_number\": \"{{senderCard}}\",\n    \"start_date\": \"{{startDate}}\",\n    \"end_date\": \"{{endDate}}\",\n    \"status\": \"{{historyStatus}}\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}",
+          "host": [
+            "{{baseUrl}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Transfer Cancel",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('transfer.cancel returns 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 6,\n  \"method\": \"transfer.cancel\",\n  \"params\": {\n    \"ext_id\": \"{{extId}}\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}",
+          "host": [
+            "{{baseUrl}}"
+          ]
+        }
+      }
+    }
+  ]
+}
